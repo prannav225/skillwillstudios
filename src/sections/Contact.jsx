@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { Instagram, Mail, MessageCircle, Send } from "lucide-react";
-import { useState } from "react";
+import { useState, useRef } from "react";
+import emailjs from "@emailjs/browser";
 
 const socials = [
   {
@@ -21,13 +22,39 @@ const socials = [
 ];
 
 export default function Contact() {
+  const formRef = useRef();
   const [form, setForm] = useState({ name: "", email: "", message: "" });
   const [sent, setSent] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(false);
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    setSent(true);
-    setTimeout(() => setSent(false), 5000);
+    setLoading(true);
+
+    emailjs
+      .sendForm(
+        "service_rwjck2y",
+        "template_m6vuqtv",
+        formRef.current,
+        "ZuDjtECdHtFzlxHoW", // Needs to be replaced with the actual public key
+      )
+      .then(
+        () => {
+          setLoading(false);
+          setSent(true);
+          setForm({ name: "", email: "", message: "" });
+          setTimeout(() => {
+            setSent(false);
+            setError(false);
+          }, 5000);
+        },
+        (error) => {
+          setLoading(false);
+          setError(true);
+          console.error(error.text);
+        },
+      );
   };
 
   return (
@@ -65,6 +92,7 @@ export default function Contact() {
           <AnimatePresence mode="wait">
             {sent ? (
               <motion.div
+                key="success"
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -20 }}
@@ -80,6 +108,8 @@ export default function Contact() {
               </motion.div>
             ) : (
               <motion.form
+                key="form"
+                ref={formRef}
                 onSubmit={handleSubmit}
                 initial={{ opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
@@ -91,7 +121,9 @@ export default function Contact() {
                   </label>
                   <input
                     type="text"
+                    name="user_name"
                     placeholder="Your name"
+                    value={form.name}
                     required
                     className="w-full bg-transparent border-b border-white/10 py-3 text-lg font-body text-white outline-none focus:border-blue-primary transition-all duration-500 rounded-none"
                     onChange={(e) => setForm({ ...form, name: e.target.value })}
@@ -103,7 +135,9 @@ export default function Contact() {
                   </label>
                   <input
                     type="email"
+                    name="user_email"
                     placeholder="you@domain.com"
+                    value={form.email}
                     required
                     className="w-full bg-transparent border-b border-white/10 py-3 text-lg font-body text-white outline-none focus:border-blue-primary transition-all duration-500 rounded-none"
                     onChange={(e) =>
@@ -116,7 +150,9 @@ export default function Contact() {
                     ABOUT PROJECT
                   </label>
                   <textarea
+                    name="message"
                     placeholder="Brief your project details..."
+                    value={form.message}
                     rows={4}
                     className="w-full bg-transparent border-b border-white/10 py-3 text-lg font-body text-white outline-none focus:border-blue-primary transition-all duration-500 resize-none rounded-none"
                     onChange={(e) =>
@@ -125,15 +161,24 @@ export default function Contact() {
                   />
                 </div>
 
+                {error && (
+                  <p className="text-red-500 text-sm">
+                    Something went wrong. Please try again.
+                  </p>
+                )}
+
                 <button
                   type="submit"
-                  className="studio-button w-full justify-center group"
+                  disabled={loading}
+                  className="studio-button w-full justify-center group disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  Send Inquiry
-                  <Send
-                    size={14}
-                    className="group-hover:translate-x-1 transition-transform"
-                  />
+                  {loading ? "Sending..." : "Send Inquiry"}
+                  {!loading && (
+                    <Send
+                      size={14}
+                      className="group-hover:translate-x-1 transition-transform"
+                    />
+                  )}
                 </button>
               </motion.form>
             )}
