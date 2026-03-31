@@ -10,8 +10,14 @@ export default function CursorGlow() {
   const cursorY = useSpring(mouseY, springConfig);
 
   const [isVisible, setIsVisible] = useState(false);
+  const [shouldRender, setShouldRender] = useState(() => {
+    if (typeof window === "undefined") return false;
+    return window.matchMedia("(pointer: fine) and (min-width: 1024px)").matches;
+  });
 
   useEffect(() => {
+    if (!shouldRender) return;
+
     const handleMouseMove = (e) => {
       mouseX.set(e.clientX);
       mouseY.set(e.clientY);
@@ -19,8 +25,21 @@ export default function CursorGlow() {
     };
 
     window.addEventListener("mousemove", handleMouseMove);
-    return () => window.removeEventListener("mousemove", handleMouseMove);
-  }, [mouseX, mouseY, isVisible]);
+
+    // Also handle resizing (optional but robust)
+    const mediaQuery = window.matchMedia(
+      "(pointer: fine) and (min-width: 1024px)",
+    );
+    const handleMediaChange = (e) => setShouldRender(e.matches);
+    mediaQuery.addEventListener("change", handleMediaChange);
+
+    return () => {
+      window.removeEventListener("mousemove", handleMouseMove);
+      mediaQuery.removeEventListener("change", handleMediaChange);
+    };
+  }, [mouseX, mouseY, isVisible, shouldRender]);
+
+  if (!shouldRender) return null;
 
   return (
     <motion.div
@@ -37,11 +56,11 @@ export default function CursorGlow() {
       <div className="relative">
         {/* The Core Lens Spot */}
         <div className="w-10 h-10 rounded-full bg-white/10 backdrop-blur-3xl border border-white/5" />
-        
+
         {/* Subtle Lens Flare Lines */}
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-48 h-px bg-linear-to-r from-transparent via-blue-primary/40 to-transparent rotate-45 scale-150 blur-sm" />
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-48 h-px bg-linear-to-r from-transparent via-blue-primary/20 to-transparent -rotate-45 scale-110 blur-sm" />
-        
+
         {/* Radial Ambient Glow */}
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[300px] h-[300px] bg-blue-primary/5 rounded-full blur-[80px]" />
       </div>
